@@ -247,13 +247,21 @@ final class HubStore: ObservableObject {
         let rowsToRun = rows.filter { ids.contains($0.id) && $0.candidate != nil && jobs[$0.id] == nil }
         guard !rowsToRun.isEmpty, let c = catalog else { return }
         // Group by host: if Resolve is open, ask once for all its plugins.
-        for (hostId, group) in Dictionary(grouping: rowsToRun, by: { $0.target.host ?? "" }) {
-            if let host = c.hosts[hostId], !HostApps.running(host).isEmpty {
+        for (hostId, group) in Dictionary(grouping: rowsToRun, by: { runningHost($0.target)?.id ?? "" }) {
+            if let host = c.hosts[hostId] {
                 gate = HostGate(hostId: hostId, hostName: host.name, targetIds: group.map(\.id))
             } else {
                 for row in group { run(row) }
             }
         }
+    }
+
+    /// The first app that has this plugin loaded right now.
+    private func runningHost(_ target: Target) -> (id: String, app: HostApp)? {
+        for id in target.hostIds {
+            if let host = catalog?.hosts[id], !HostApps.running(host).isEmpty { return (id, host) }
+        }
+        return nil
     }
 
     func quitHost(_ gate: HostGate) {
@@ -279,7 +287,7 @@ final class HubStore: ObservableObject {
             guard let host = c.hosts[hostId], HostApps.matches(app, host), HostApps.running(host).isEmpty else { continue }
             afterQuit[hostId] = nil
             if gate?.hostId == hostId { gate = nil }
-            for row in rows where ids.contains(row.id) { run(row) }
+            update(Array(ids)) // Asks again if another host of the same plugin is still open.
         }
     }
 
@@ -372,7 +380,7 @@ final class HubStore: ObservableObject {
     /// Download the installed version again and replace the bundle with a verified copy.
     func reinstall(_ row: Row) {
         guard jobs[row.id] == nil, let pkg = reinstallPackage(row) else { return }
-        if let host = row.target.host.flatMap({ catalog?.hosts[$0] }), !HostApps.running(host).isEmpty {
+        if let host = runningHost(row.target)?.app {
             outcomes[row.id] = Outcome(ok: false, message: "Quit \(host.name) first, then reinstall.")
             return
         }
@@ -405,7 +413,7 @@ final class HubStore: ObservableObject {
     /// Moves the plugin to the Trash (macOS asks for the password when the folder is protected).
     func uninstall(_ row: Row) {
         guard let path = row.target.install?.path, row.isInstalled else { return }
-        if let host = row.target.host.flatMap({ catalog?.hosts[$0] }), !HostApps.running(host).isEmpty {
+        if let host = runningHost(row.target)?.app {
             outcomes[row.id] = Outcome(ok: false, message: "Quit \(host.name) first, then uninstall.")
             return
         }
@@ -441,7 +449,7 @@ final class HubStore: ObservableObject {
     func backups(for row: Row) -> [Backup] { installer.backups(for: row.id) }
 
     func restore(_ backup: Backup, row: Row) {
-        if let host = row.target.host.flatMap({ catalog?.hosts[$0] }), !HostApps.running(host).isEmpty {
+        if let host = runningHost(row.target)?.app {
             outcomes[row.id] = Outcome(ok: false, message: "Quit \(host.name) first, then the backup can be restored.")
             return
         }

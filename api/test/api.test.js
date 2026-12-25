@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/server.js';
-import { loadCatalog, validate } from '../src/catalog.js';
+import { loadCatalog, publicCatalog, validate } from '../src/catalog.js';
 import { createJsonlStore, computeStats } from '../src/events.js';
 import { compare } from '../src/semver.js';
 import { signedMessage } from '../src/signing.js';
@@ -174,4 +174,13 @@ test('computeStats counts daily active installs once', () => {
     { ts: '2026-11-13T12:00:00Z', type: 'check', installId: INSTALL, data: {} },
   ];
   assert.deepEqual(computeStats(rows, { days: 1 }).daily, [{ day: '2026-11-13', active: 1, downloads: 0, installs: 0, failures: 0 }]);
+});
+
+test('a plugin shared by two apps lists both hosts and rejects an unknown one', () => {
+  const catalog = loadCatalog(repoCatalog);
+  const floatblur = publicCatalog(catalog).body.products.find((p) => p.id === 'floatblur');
+  const adobe = floatblur.targets.find((t) => t.id === 'floatblur-adobe-macos');
+  assert.deepEqual([adobe.host, ...adobe.alsoHosts], ['adobe-premiere-pro', 'adobe-after-effects']);
+  catalog.products.find((p) => p.id === 'floatblur').targets.find((t) => t.id === adobe.id).alsoHosts = ['nope'];
+  assert.match(validate(catalog).join('\n'), /unknown host nope/);
 });
