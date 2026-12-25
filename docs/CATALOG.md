@@ -25,24 +25,7 @@ A **product** is what the user knows (FloatBlur). A **target** is one installati
 
 ## What the next products look like
 
-FloatBlur for Adobe, as an extra target in `products/floatblur.json`:
-
-```json
-{
-  "id": "floatblur-adobe-macos",
-  "label": "FloatBlur for Premiere Pro and After Effects",
-  "kind": "plugin-bundle",
-  "platform": "macos",
-  "host": "adobe-premiere-pro",
-  "install": {
-    "path": "/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/FloatBlur.plugin",
-    "bundleId": "dk.line21.floatblur.adobe"
-  },
-  "releases": []
-}
-```
-
-Sidechain Link follows the same pattern. When a plugin is used in both Premiere and After Effects, `host` can be extended to a list; that's the only change Adobe needs.
+A plugin that several apps load from the same folder, like FloatBlur for Adobe in `products/floatblur.json`, names one app in `target.host` and the rest in `target.alsoHosts`. The Hub asks the user to quit whichever of them is open. Sidechain Link can follow the same pattern.
 
 PROXEL (Tauri), `products/proxel.json`. The app points its updater at `https://<api>/v1/tauri/proxel-macos/{{target}}/{{arch}}/{{current_version}}`:
 

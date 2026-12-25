@@ -64,7 +64,7 @@ struct ContentView: View {
             row.target.host.flatMap { hosts[$0]?.name } ?? "Apps"
         }
         var result = grouped.keys.sorted().map { Group(title: $0, rows: grouped[$0]!.sorted { $0.product.name < $1.product.name }) }
-        let available = store.rows.filter { !$0.isInstalled }.sorted { $0.target.label < $1.target.label }
+        let available = store.rows.filter { !$0.isInstalled && !$0.target.releases.isEmpty }.sorted { $0.target.label < $1.target.label }
         if !available.isEmpty { result.append(Group(title: "Available", rows: available)) }
         return result
     }
@@ -171,6 +171,10 @@ struct RowView: View {
     private var job: Job? { store.jobs[row.id] }
     private var outcome: Outcome? { store.outcomes[row.id] }
     private var waitingForQuit: Bool { store.afterQuit.values.contains { $0.contains(row.id) } }
+    private var waitingHostName: String {
+        let id = store.afterQuit.first { $0.value.contains(row.id) }?.key
+        return id.flatMap { store.catalog?.hosts[$0]?.name } ?? "the app"
+    }
     private var updateReady: Bool { row.hasUpdate && row.isInstalled }
 
     var body: some View {
@@ -260,7 +264,7 @@ struct RowView: View {
         if job != nil {
             Text("Working").foregroundStyle(L21.accent)
         } else if waitingForQuit {
-            Text("Waiting for Resolve to quit").foregroundStyle(L21.amber)
+            Text("Waiting for \(waitingHostName) to quit").foregroundStyle(L21.amber)
         } else if let reason = row.blockedReason {
             Text(reason).foregroundStyle(L21.amber)
         } else if updateReady {

@@ -36,6 +36,21 @@
           ]
         }
       ]
+    },
+    {
+      "id": "floatblur-adobe-macos",
+      "label": "FloatBlur for Premiere Pro and After Effects",
+      "kind": "plugin-bundle",
+      "platform": "macos",
+      "host": "adobe-premiere-pro",
+      "alsoHosts": [
+        "adobe-after-effects"
+      ],
+      "install": {
+        "path": "/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/FloatBlur.plugin",
+        "bundleId": "dk.line21.floatblur"
+      },
+      "releases": []
     }
   ]
 }

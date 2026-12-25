@@ -229,7 +229,7 @@ public final class Installer: @unchecked Sendable {
             "/bin/rm -rf \(q(temp))",
             "/usr/bin/ditto \(q(source.path)) \(q(temp))",
             "/usr/sbin/chown -R root:wheel \(q(temp))",
-            "/bin/chmod -R go-w \(q(temp))",
+            "/bin/chmod -R u+rwX,go+rX,go-w \(q(temp))",
             "/usr/bin/xattr -dr com.apple.quarantine \(q(temp)) 2>/dev/null || true",
             "/bin/rm -rf \(q(installPath))",
             "/bin/mv \(q(temp)) \(q(installPath))",

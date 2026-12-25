@@ -62,6 +62,8 @@ public struct Target: Codable, Equatable, Identifiable, Sendable {
     public var kind: Kind
     public var platform: String
     public var host: String?
+    /// More host apps that load the same bundle, e.g. After Effects next to Premiere Pro.
+    public var alsoHosts: [String]?
     public var install: Install?
     public var url: URL?
     public var latest: String?
@@ -72,6 +74,8 @@ public struct Target: Codable, Equatable, Identifiable, Sendable {
         public var path: String
         public var bundleId: String
     }
+
+    public var hostIds: [String] { (host.map { [$0] } ?? []) + (alsoHosts ?? []) }
 
     /// Installed by the Hub itself (copy a bundle into place), as opposed to apps that update themselves.
     public var hubInstallable: Bool { kind == .pluginBundle || kind == .appBundle }

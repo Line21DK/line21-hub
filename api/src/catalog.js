@@ -61,7 +61,9 @@ export function validate({ hosts, products, support, icons }) {
       targetIds.add(t.id);
       if (!KINDS.includes(t.kind)) errors.push(`${tw}: kind must be one of ${KINDS.join(', ')}`);
       if (!PLATFORMS.includes(t.platform)) errors.push(`${tw}: platform must be one of ${PLATFORMS.join(', ')}`);
-      if (t.host && !hosts[t.host]) errors.push(`${tw}: unknown host ${t.host} (add it to hosts.json)`);
+      for (const h of [t.host, ...(t.alsoHosts ?? [])]) {
+        if (h && !hosts[h]) errors.push(`${tw}: unknown host ${h} (add it to hosts.json)`);
+      }
       if (t.kind === 'plugin-bundle' || t.kind === 'app-bundle') {
         if (!t.install?.path?.startsWith('/')) errors.push(`${tw}: install.path must be absolute`);
         if (!t.install?.bundleId) errors.push(`${tw}: install.bundleId is required`);
@@ -145,6 +147,7 @@ export function publicCatalog(catalog, { channel = 'stable' } = {}) {
         kind: t.kind,
         platform: t.platform,
         host: t.host ?? null,
+        alsoHosts: t.alsoHosts ?? [],
         install: t.install ?? null,
         url: t.url ?? null,
         latest: releases[0]?.version ?? null,
